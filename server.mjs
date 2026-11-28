@@ -255,17 +255,26 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
         return json(200, { ok: true, id: lead.requestId, trackRegistration: false });
       }
       if (!endpoint || !apiKey || apiKey.length < 32) {
+        console.warn('CRM Landing V8: falta una configuración válida del endpoint o de la clave.');
         return json(503, { ok: false, error: 'No pudimos enviar tu solicitud. Inténtalo más tarde.' });
       }
+      let upstreamStatus;
       try {
         const upstream = await fetchImpl(endpoint, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
           body: JSON.stringify(lead),
           redirect: 'error', signal: AbortSignal.timeout(25000),
         });
+        upstreamStatus = upstream.status;
         const saved = upstream.ok ? await upstream.json() : null;
+        if (!upstream.ok) await upstream.body?.cancel();
         if (!saved || saved.ok !== true || saved.id !== lead.requestId) throw new Error('not saved');
-      } catch { return json(502, { ok: false, error: 'No se pudo confirmar el registro. Inténtalo de nuevo.' }); }
+      } catch {
+        console.warn(upstreamStatus === undefined
+          ? 'CRM Landing V8: la solicitud al CRM no recibió una respuesta HTTP.'
+          : `CRM Landing V8: registro sin confirmar (HTTP ${upstreamStatus}).`);
+        return json(502, { ok: false, error: 'No se pudo confirmar el registro. Inténtalo de nuevo.' });
+      }
       json(200, { ok: true, id: lead.requestId, trackRegistration: true });
       void trackCompletedRegistration(req, origin, lead);
       return;
