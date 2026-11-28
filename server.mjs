@@ -251,9 +251,6 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
       let lead;
       try { lead = cleanLead(JSON.parse(raw)); }
       catch { return json(400, { ok: false, error: 'Revisa los campos del formulario.' }); }
-      if (lead.lossBand === 'under-13k') {
-        return json(200, { ok: true, id: lead.requestId, trackRegistration: false });
-      }
       if (!endpoint || !apiKey || apiKey.length < 32) {
         console.warn('CRM Landing V8: falta una configuración válida del endpoint o de la clave.');
         return json(503, { ok: false, error: 'No pudimos enviar tu solicitud. Inténtalo más tarde.' });
@@ -275,8 +272,9 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
           : `CRM Landing V8: registro sin confirmar (HTTP ${upstreamStatus}).`);
         return json(502, { ok: false, error: 'No se pudo confirmar el registro. Inténtalo de nuevo.' });
       }
-      json(200, { ok: true, id: lead.requestId, trackRegistration: true });
-      void trackCompletedRegistration(req, origin, lead);
+      const trackRegistration = lead.lossBand !== 'under-13k';
+      json(200, { ok: true, id: lead.requestId, trackRegistration });
+      if (trackRegistration) void trackCompletedRegistration(req, origin, lead);
       return;
     }
 
