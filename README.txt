@@ -54,6 +54,17 @@ de atribución del navegador cuando están disponibles, pero no requiere cookies
 de Meta ni una IP para enviar el evento. Los errores transitorios se reintentan
 una vez y se registran sin credenciales ni datos del visitante.
 
+Primer depósito
+El CRM registra landingName al recibir la solicitud. Cuando se registra el
+primer depósito positivo de un lead de Landing V8, el CRM envía Purchase al
+píxel 1101059396141011 con el importe, la moneda, la fecha y el teléfono hasheado.
+
+Antes de desplegar crm-api, aplica database/sql/20261130_landing_v8_purchase.sql
+para crear la columna y registrar el origen de las solicitudes anteriores de V8.
+Guarda META_CAPI_ACCESS_TOKEN como secreto del servicio crm-api. Para verificar
+el envío en Probar eventos de Meta, configura
+temporalmente META_CAPI_TEST_EVENT_CODE en un entorno de prueba.
+
 Recursos
 Foto del ZIP: Unsplash, photo-1758518729908-d4220a678d81.
 Fuentes y licencias locales en assets/fonts y assets/licenses.

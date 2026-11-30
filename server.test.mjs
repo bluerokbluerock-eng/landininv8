@@ -30,7 +30,7 @@ function setup({ crmStatus = 201 } = {}) {
     },
   });
 
-  async function send(lossBand) {
+  async function send(lossBand, cookie) {
     const requestId = randomUUID();
     const payload = {
       requestId, lossBand, name: 'Prueba local', phone: '+54 1100000000',
@@ -41,7 +41,7 @@ function setup({ crmStatus = 201 } = {}) {
       method: 'POST',
       headers: {
         'content-type': 'application/json', host: 'landing.example',
-        origin: 'https://landing.example', 'user-agent': 'Local test browser',
+        origin: 'https://landing.example', 'user-agent': 'Local test browser', cookie,
       },
     });
     const response = {
@@ -85,4 +85,19 @@ test('espera una confirmación del CRM para un tramo menor o mayor a 13k', async
     assert.equal(result.body.ok, false);
   }
   assert.equal(conversions.length, 0);
+});
+
+test('usa las cookies de atribución solo para CompleteRegistration', async () => {
+  const { send, saved, conversions } = setup();
+  const fbp = 'fb.1.1796000000000.123456789';
+  const fbc = 'fb.1.1796000000000.ClickId_123';
+
+  await send('under-13k', `_fbp=${fbp}; _fbc=${fbc}; session=private`);
+  assert.equal(saved[0].metaAttribution, undefined);
+  assert.equal(conversions.length, 0);
+
+  await send('13k-28k', `_fbp=${fbp}; _fbc=${fbc}`);
+  assert.equal(saved[1].metaAttribution, undefined);
+  assert.equal(conversions[0].user_data.fbp, fbp);
+  assert.equal(conversions[0].user_data.fbc, fbc);
 });
