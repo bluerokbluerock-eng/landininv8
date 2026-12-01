@@ -133,6 +133,15 @@ test('envía los seis parámetros disponibles en CompleteRegistration', async ()
   });
 });
 
+test('deja la atribución fija a cargo del CRM', async () => {
+  const { send, saved } = setup();
+  const result = await send('under-13k', '', {}, {
+    metaAdAttribution: { adId: '123456789', campaignName: 'Otra campaña' },
+  });
+  assert.equal(result.status, 200);
+  assert.equal(Object.hasOwn(saved[0], 'metaAdAttribution'), false);
+});
+
 test('rechaza un correo inválido antes de enviar la solicitud', async () => {
   const { send, saved, conversions } = setup();
   const result = await send('13k-28k', '', {}, { email: 'correo-invalido' });

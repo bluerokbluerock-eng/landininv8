@@ -39,6 +39,11 @@ CRM_BACKEND_URL y CRM_LANDING_API_KEY en las variables del servicio.
 Despliega primero la versión de crm-api que acepta los cuatro tramos de
 Landing V8, los campos lossBand e incidentMonths y el correo opcional.
 
+Atribución de Meta Ads en Marketing
+El CRM asigna a los nuevos leads de Landing V8 la campaña, el conjunto y el
+anuncio configurados en su backend. Abre la landing directamente para probar
+el formulario y revisa Métricas > Exportar Excel con el rol Marketing.
+
 Meta Pixel y API de conversiones
 El píxel 1101059396141011 registra PageView al cargar. El navegador registra
 CompleteRegistration una vez por solicitud confirmada por el CRM en los
