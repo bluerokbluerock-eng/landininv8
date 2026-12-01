@@ -8,6 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const META_COOKIE = /^fb\.\d+\.\d{10,16}\.[A-Za-z0-9_-]+$/;
+const META_CLICK_ID = /^[A-Za-z0-9_-]{1,480}$/;
+const EMAIL = /^[\w+-]+(?:\.[\w+-]+)*@[\da-z]+(?:[.-][\da-z]+)*\.[a-z]{2,}$/i;
 const META_ENDPOINT = 'https://graph.facebook.com/v25.0/1101059396141011/events';
 const META_DEDUP_WINDOW = 48 * 60 * 60 * 1000;
 const MAX_RECENT_META_EVENTS = 10000;
@@ -36,10 +38,14 @@ function cleanLead(data) {
   const phone = /^(\+\d{1,3}) ([\d ()-]{7,18})$/.exec(lead.phone);
   const phoneCountry = PHONE_COUNTRIES.get(phone?.[1]);
   if (lead.name.length < 3 || !phoneCountry || phone[2].replace(/\D/g, '').length < 7) throw new Error('invalid');
+  if (data.email !== undefined) {
+    if (typeof data.email !== 'string') throw new Error('invalid');
+    const email = data.email.trim().toLowerCase();
+    if (email && (email.length > 254 || !EMAIL.test(email))) throw new Error('invalid');
+    if (email) lead.email = email;
+  }
   return {
-    requestId: lead.requestId,
-    name: lead.name,
-    phone: lead.phone,
+    ...lead,
     phoneCountry,
     residenceCountryCode: phoneCountry,
     consent: true,
@@ -131,7 +137,7 @@ function createExchangeRateLookup(env, fetchImpl) {
 
 function metaAttribution(req, origin, isRailway) {
   const userAgent = req.headers['user-agent']?.trim();
-  if (origin?.protocol !== 'https:' || !userAgent || userAgent.length > 1024) return;
+  if (origin?.protocol !== 'https:' || !userAgent || userAgent.length > 1024 || /[\u0000-\u001f\u007f]/.test(userAgent)) return;
 
   const sourceUrl = `${origin.origin}/`;
   if (sourceUrl.length > 2048) return;
@@ -142,8 +148,16 @@ function metaAttribution(req, origin, isRailway) {
       userData[match[1]] = match[2];
     }
   }
+  if (!userData.fbc) {
+    const referrer = URL.parse(req.headers.referer || '');
+    const clickId = referrer?.origin === origin.origin && referrer.searchParams.get('fbclid');
+    if (clickId && META_CLICK_ID.test(clickId)) {
+      const domainIndex = origin.hostname.split('.').length - 1;
+      userData.fbc = `fb.${domainIndex}.${Date.now()}.${clickId}`;
+    }
+  }
   const clientIp = railwayClientIp(req, isRailway);
-  if (clientIp) userData.client_ip_address = clientIp;
+  if (clientIp && clientIp.length <= 45) userData.client_ip_address = clientIp;
   return { sourceUrl, userData };
 }
 
@@ -178,10 +192,8 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
   const lookupExchangeRate = createExchangeRateLookup(env, fetchImpl);
   const recentMetaEvents = new Map();
 
-  async function trackCompletedRegistration(req, origin, { requestId, phone }) {
-    if (!metaToken) return;
-    const attribution = metaAttribution(req, origin, isRailway);
-    if (!attribution) return;
+  async function trackCompletedRegistration(attribution, { requestId, name, email, phone }) {
+    if (!metaToken || !attribution) return;
 
     const now = Date.now();
     if (recentMetaEvents.get(requestId) > now) return;
@@ -191,6 +203,8 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
     }
     const expires = now + META_DEDUP_WINDOW;
     recentMetaEvents.set(requestId, expires);
+    const firstName = name.split(/\s+/, 1)[0]
+      .normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}]/gu, '');
     const sent = await sendMetaEvent(fetchImpl, metaToken, {
       event_name: 'CompleteRegistration',
       event_id: `landingv8-lead-${requestId}`,
@@ -200,6 +214,8 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
       user_data: {
         ...attribution.userData,
         ph: [hashMetaValue(phone.replace(/\D/g, '').replace(/^0+/, ''))],
+        ...(firstName && { fn: [hashMetaValue(firstName)] }),
+        ...(email && { em: [hashMetaValue(email)] }),
       },
     });
     if (!sent) {
@@ -255,11 +271,13 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
         console.warn('CRM Landing V8: falta una configuración válida del endpoint o de la clave.');
         return json(503, { ok: false, error: 'No pudimos enviar tu solicitud. Inténtalo más tarde.' });
       }
+      const attribution = metaAttribution(req, origin, isRailway);
+      const crmLead = { ...lead, metaAttribution: attribution?.userData };
       let upstreamStatus;
       try {
         const upstream = await fetchImpl(endpoint, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
-          body: JSON.stringify(lead),
+          body: JSON.stringify(crmLead),
           redirect: 'error', signal: AbortSignal.timeout(25000),
         });
         upstreamStatus = upstream.status;
@@ -274,7 +292,7 @@ export function createLandingServer({ root, env = process.env, fetchImpl = fetch
       }
       const trackRegistration = lead.lossBand !== 'under-13k';
       json(200, { ok: true, id: lead.requestId, trackRegistration });
-      if (trackRegistration) void trackCompletedRegistration(req, origin, lead);
+      if (trackRegistration) void trackCompletedRegistration(attribution, lead);
       return;
     }
 

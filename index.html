@@ -188,6 +188,19 @@
                   <span id="dialCode-error" class="error-message" hidden=""></span>
                   <span id="phone-error" class="error-message" hidden=""></span>
                 </div>
+                <div class="field">
+                  <label for="email">Correo electrónico <span>(opcional)</span></label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    maxlength="254"
+                    pattern="[\w+\-]+(?:\.[\w+\-]+)*@[\da-zA-Z]+(?:[.\-][\da-zA-Z]+)*\.[a-zA-Z]{2,}"
+                    aria-describedby="email-error"
+                  />
+                  <span id="email-error" class="error-message" hidden=""></span>
+                </div>
                 <fieldset class="field loss-field" id="lossBand" aria-describedby="lossBand-error">
                   <legend>¿Cuánto dinero perdiste?</legend>
                   <p id="loss-band-status" class="loss-band-status" role="status">Selecciona el prefijo de WhatsApp.</p>

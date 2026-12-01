@@ -4,7 +4,7 @@
   const page = document.getElementById('landing-page');
   const success = document.getElementById('success-page');
   const form = document.getElementById('lead-form');
-  const { fullName, phone, dialCode, incidentMonths, consent } = form.elements;
+  const { fullName, phone, email, dialCode, incidentMonths, consent } = form.elements;
   const lossBand = document.getElementById('lossBand');
   const lossOptions = document.getElementById('loss-band-options');
   const lossStatus = document.getElementById('loss-band-status');
@@ -165,6 +165,7 @@
 
   function validate() {
     setError(fullName, fullName.value.trim().length < 3 ? 'Introduce tu nombre completo.' : '');
+    if (email) setError(email, email.validity.valid ? '' : 'Introduce un correo electrónico válido.');
     const number = phone.value.trim();
     const validPhone = /^[\d ()-]{7,18}$/.test(number) && number.replace(/\D/g, '').length >= 7;
     setError(phone, validPhone ? '' : 'Introduce un número de teléfono válido.');

@@ -36,6 +36,7 @@
       const fields = Object.fromEntries(new FormData(form));
       fields.phone = `${fields.dialCode} ${fields.phone.trim()}`;
       delete fields.dialCode;
+      if (!fields.email?.trim()) delete fields.email;
       fields.consent = fields.consent === 'on';
       fields.incidentMonths = Number(fields.incidentMonths);
       const signature = JSON.stringify(fields);
