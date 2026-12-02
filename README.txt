@@ -40,9 +40,11 @@ Despliega primero la versión de crm-api que acepta los cuatro tramos de
 Landing V8, los campos lossBand e incidentMonths y el correo opcional.
 
 Atribución de Meta Ads en Marketing
-El CRM asigna a los nuevos leads de Landing V8 la campaña, el conjunto y el
-anuncio configurados en su backend. Abre la landing directamente para probar
-el formulario y revisa Métricas > Exportar Excel con el rol Marketing.
+Configura los parámetros de URL del anuncio con
+campaign_name={{campaign.name}}&adset_name={{adset.name}}&ad_name={{ad.name}}.
+La landing envía los nombres disponibles al CRM al registrar el formulario.
+Prueba desde una URL con esos parámetros y revisa Métricas > Exportar Excel
+con el rol Marketing.
 
 Meta Pixel y API de conversiones
 El píxel 1101059396141011 registra PageView al cargar. El navegador registra

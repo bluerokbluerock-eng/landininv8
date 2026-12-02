@@ -44,6 +44,13 @@ function cleanLead(data) {
     if (email && (email.length > 254 || !EMAIL.test(email))) throw new Error('invalid');
     if (email) lead.email = email;
   }
+  for (const field of ['campaign_name', 'adset_name', 'ad_name']) {
+    if (typeof data[field] !== 'string') continue;
+    const name = data[field].trim();
+    if (name && name.length <= 255 && !/[\u0000-\u001f\u007f]|\{\{[^}]*\}\}/.test(name)) {
+      lead[field] = name;
+    }
+  }
   return {
     ...lead,
     phoneCountry,

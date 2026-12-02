@@ -55,9 +55,15 @@
         pending.set(form, entry);
       }
       remember(entry);
+      const query = new URLSearchParams(window.location.search);
+      const adNames = {};
+      for (const field of ['campaign_name', 'adset_name', 'ad_name']) {
+        const name = query.get(field)?.trim();
+        if (name && name.length <= 255) adNames[field] = name;
+      }
       const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...fields, requestId: entry.requestId }),
+        body: JSON.stringify({ ...fields, ...adNames, requestId: entry.requestId }),
         signal: AbortSignal.timeout(30000),
       });
       const result = await response.json();

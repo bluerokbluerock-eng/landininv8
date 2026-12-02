@@ -133,13 +133,29 @@ test('envía los seis parámetros disponibles en CompleteRegistration', async ()
   });
 });
 
-test('deja la atribución fija a cargo del CRM', async () => {
+test('envía al CRM los nombres válidos de los parámetros de Meta Ads', async () => {
   const { send, saved } = setup();
   const result = await send('under-13k', '', {}, {
+    campaign_name: ' Recuperación Argentina ',
+    adset_name: 'Audiencia + 45',
+    ad_name: 'Video & formulario',
     metaAdAttribution: { adId: '123456789', campaignName: 'Otra campaña' },
   });
   assert.equal(result.status, 200);
+  assert.equal(saved[0].campaign_name, 'Recuperación Argentina');
+  assert.equal(saved[0].adset_name, 'Audiencia + 45');
+  assert.equal(saved[0].ad_name, 'Video & formulario');
   assert.equal(Object.hasOwn(saved[0], 'metaAdAttribution'), false);
+
+  const anotherLead = await send('under-13k', '', {}, {
+    campaign_name: '{{campaign.name}}',
+    adset_name: 'a'.repeat(256),
+    ad_name: 42,
+  });
+  assert.equal(anotherLead.status, 200);
+  assert.equal(Object.hasOwn(saved[1], 'campaign_name'), false);
+  assert.equal(Object.hasOwn(saved[1], 'adset_name'), false);
+  assert.equal(Object.hasOwn(saved[1], 'ad_name'), false);
 });
 
 test('rechaza un correo inválido antes de enviar la solicitud', async () => {
